@@ -1,4 +1,4 @@
-// Part B.2. Run these statements in order in a dedicated Neo4j 5.x database.
+// Part B. Run these statements in order in a dedicated Neo4j 5.x database.
 // The four unique tickets below are the cleaned sample from Part A.
 
 CREATE CONSTRAINT customer_name_unique IF NOT EXISTS
@@ -10,7 +10,7 @@ FOR (t:Ticket) REQUIRE t.ticket_id IS UNIQUE;
 CREATE CONSTRAINT product_name_unique IF NOT EXISTS
 FOR (p:Product) REQUIRE p.name IS UNIQUE;
 
-// MERGE makes repeated imports of this sample idempotent.
+
 UNWIND [
   {ticket_id: 'T1', customer: 'Asha Rao', product: 'CloudSync',
    issue: 'Login fails after password reset', status: 'resolved',
