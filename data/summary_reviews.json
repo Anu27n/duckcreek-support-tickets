@@ -1,0 +1,41 @@
+[
+  {
+    "ticket_id": "T1",
+    "reference": "Customer locked out of CloudSync after resetting their password.",
+    "summary": "User cannot log in to CloudSync.",
+    "coverage": {
+      "product": {"expected": "CloudSync", "credit": 1, "reason": "CloudSync is explicitly named."},
+      "problem": {"expected": "Customer cannot access the account", "credit": 1, "reason": "Cannot log in preserves the access problem."},
+      "detail": {"expected": "The problem follows a password reset", "credit": 0, "reason": "The password-reset trigger is omitted."}
+    },
+    "faithfulness": {"credit": 1, "reason": "The summary makes no unsupported claim or contradiction."},
+    "clarity": {"credit": 1, "reason": "The sentence is concise and understandable."},
+    "justification": "Faithful and clear, but incomplete: it omits the password-reset trigger, which is useful diagnostic context."
+  },
+  {
+    "ticket_id": "T2",
+    "reference": "CloudSync sync process hangs near completion.",
+    "summary": "Sync is stuck.",
+    "coverage": {
+      "product": {"expected": "CloudSync", "credit": 0, "reason": "The product is not identified."},
+      "problem": {"expected": "The synchronization process hangs", "credit": 1, "reason": "Sync is stuck captures the central failure."},
+      "detail": {"expected": "The hang occurs near completion", "credit": 0, "reason": "The stage of the sync is omitted."}
+    },
+    "faithfulness": {"credit": 1, "reason": "The remaining claim is supported by the reference."},
+    "clarity": {"credit": 1, "reason": "The wording is readable; its lack of specificity is scored under coverage."},
+    "justification": "Correct about a stuck sync, but too generic to retain the product and near-completion context. Omissions reduce coverage, not faithfulness."
+  },
+  {
+    "ticket_id": "T3",
+    "reference": "InvoicePro-generated PDFs are missing invoice line items.",
+    "summary": "PDF export has a missing items bug in InvoicePro.",
+    "coverage": {
+      "product": {"expected": "InvoicePro", "credit": 1, "reason": "InvoicePro is explicitly named."},
+      "problem": {"expected": "Generated or exported PDFs have missing content", "credit": 1, "reason": "PDF export and missing items preserve the problem."},
+      "detail": {"expected": "The missing content is invoice line items", "credit": 0.5, "reason": "Items is compatible with line items but less specific; award partial credit."}
+    },
+    "faithfulness": {"credit": 1, "reason": "Bug describes the reported malfunction without inventing a cause."},
+    "clarity": {"credit": 1, "reason": "The sentence is understandable despite slightly awkward phrasing."},
+    "justification": "The closest paraphrase: it retains the product, PDF export, and missing content, but items is less precise than invoice line items."
+  }
+]
