@@ -1,185 +1,158 @@
 # Customer Support Tickets
 
-Python ticket cleaning and statistics, a documented summary-evaluation rubric,
-and a Neo4j customer-ticket-product graph. Prepared by **Anu27n**.
+Assignment solution by **Anu27n**. Python 3.11+ for Part A; Neo4j 5.x for the graph.
 
-## Results
+| File | Purpose |
+| --- | --- |
+| `tickets.json` | Original sample, including the duplicate and missing issue |
+| `part_a.py` | Data cleaning, status counts, and resolution times |
+| `test_part_a.py` | Tests for the sample and important edge cases |
+| `graph.cypher` | Graph constraints, sample import, and required query |
+| `README.md` | Assumptions, results, evaluation rubric, and instructions |
 
-### Part A: Ticket analysis
+## Part A: Cleaning and statistics
 
-Five input rows become four unique tickets. Duplicate T1 is removed. T4's missing
-issue is flagged and retained as `null`; its open-ticket count is preserved.
+No Python packages need to be installed:
 
-| Product | Open | Resolved | Valid resolved durations | Average hours |
-| --- | ---: | ---: | ---: | ---: |
-| CloudSync | 1 | 1 | 1 | 5.0 |
-| InvoicePro | 1 | 1 | 1 | 22.0 |
+```shell
+python part_a.py
+python -m unittest test_part_a -v
+```
 
-Overall resolved-ticket average: **13.5 hours**.
+The script prints cleaned tickets, a cleaning report, and statistics as JSON.
+For another input: `python part_a.py --input path/to/tickets.json`.
 
-### Part B.1: Summary evaluation
+### Decisions
 
-| Ticket | Score / 5 | Main finding |
+- Trim strings, lowercase statuses, and normalize blank/missing values to `None`.
+  Preserve case in IDs and product names. Do not modify the input.
+- Remove identical records sharing a ticket ID. Conflicting duplicate IDs raise
+  an error because no update timestamp identifies the latest version.
+- Missing ID/product/status, unsupported statuses, and invalid field types raise
+  errors. Missing optional information is flagged rather than invented.
+- Retain T4: its missing issue does not prevent counting its product and status.
+- For resolved tickets, calculate `(resolved_at - created_at).total_seconds() / 3600`.
+  Open tickets do not contribute a zero duration. Zero-hour resolutions are valid.
+- Invalid/missing dates, negative durations, and mixed aware/naive timestamps
+  are reported and excluded from averages; resolved counts are retained.
+  `valid_resolution_count` exposes the average's denominator.
+- With no valid durations, return `null`. Use the sample's timezone-naive dates
+  as provided without guessing a timezone; offset-aware pairs are supported.
+
+### Results
+
+Five rows become **four unique tickets**. One duplicate T1 is removed; T4 is
+flagged for a missing issue.
+
+| Product | Open | Resolved | Average resolution hours |
+| --- | ---: | ---: | ---: |
+| CloudSync | 1 | 1 | 5.0 |
+| InvoicePro | 1 | 1 | 22.0 |
+
+**Overall average: 13.5 hours**, calculated from individual valid resolved
+tickets, not from product averages. Main processing is average O(n), with
+O(p log p) for sorting p product names and O(n) space.
+
+## Part B.1: Summary evaluation
+
+Use a human semantic rubric out of **5**, applied consistently to all summaries:
+
+| Criterion | Maximum | Meaning |
 | --- | ---: | --- |
-| T1 | 4.0 | Correct product/access problem; omits the password-reset trigger |
-| T2 | 3.0 | Correct central problem; omits product and near-completion context |
-| T3 | 4.5 | Closest paraphrase; "items" is less precise than "invoice line items" |
+| Product | 1 | Correct product identified |
+| Problem | 1 | Central malfunction preserved |
+| Diagnostic detail | 1 | Specific trigger or context retained |
+| Faithfulness | 1 | Assertions supported by the reference |
+| Clarity | 1 | Readable, understandable wording |
 
-These are human semantic judgments under a fixed rubric, not automatic model
-predictions. [The rubric and justifications](docs/evaluation.md) explain every
-score. Python validates and totals the saved judgments without an LLM/API call.
+For each criterion, award **1** for full satisfaction, **0.5** for partial
+satisfaction, and **0** for absence/failure. Omissions reduce coverage; they do
+not automatically make the remaining statements unfaithful. Readable but
+incomplete wording is not penalized again under clarity.
 
-### Part B.2: Neo4j graph
+| Ticket | Product | Problem | Detail | Faithfulness | Clarity | Total / 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| T1 | 1 | 1 | 0 | 1 | 1 | **4.0** |
+| T2 | 0 | 1 | 0 | 1 | 1 | **3.0** |
+| T3 | 1 | 1 | 0.5 | 1 | 1 | **4.5** |
 
-`(Customer)-[:RAISED]->(Ticket)-[:ABOUT]->(Product)`
+**T1**
 
-The sample creates **3 customers, 4 tickets, 2 products, and 8 relationships**.
-The required query returns **Asha Rao**, with **CloudSync** and **InvoicePro**.
-[Graph diagram, assumptions, and import behaviour](docs/graph.md).
+- Reference: "Customer locked out of CloudSync after resetting their password."
+- LLM: "User cannot log in to CloudSync."
+- Correctly preserves the product and access problem. "Cannot log in" is a
+  valid paraphrase of "locked out," but the password-reset trigger is omitted.
+  There is no unsupported claim, and the wording is clear.
+
+**T2**
+
+- Reference: "CloudSync sync process hangs near completion."
+- LLM: "Sync is stuck."
+- Preserves the central failure, but omits CloudSync and the near-completion
+  context. The statement is faithful and readable, though less useful for triage.
+
+**T3**
+
+- Reference: "InvoicePro-generated PDFs are missing invoice line items."
+- LLM: "PDF export has a missing items bug in InvoicePro."
+- Preserves the product, PDF export, and missing-content problem. Generic "items"
+  partially retains "invoice line items," earning half credit for detail.
+  "Bug" describes the malfunction without inventing a technical cause.
+
+T3 is the closest paraphrase. These are manual judgments on three examples, not
+a general model-accuracy estimate. A semantic rubric accepts valid paraphrases
+that exact word matching could penalize. No LLM/API call is required.
+
+## Part B.2: Neo4j graph
+
+Model: `(Customer)-[:RAISED]->(Ticket)-[:ABOUT]->(Product)`.
+Customer/product names and ticket IDs have uniqueness constraints. Names are
+assumed to identify customers within this sample; production data should use
+stable customer IDs. Dates remain ISO text; optional null properties are absent
+in Neo4j. T4 retains its relationships despite its missing issue.
+
+Use a dedicated, initially empty Neo4j 5.x database. Run the statements in
+`graph.cypher` in order using Neo4j Browser, or use Cypher Shell (it prompts for
+your password):
+
+```shell
+cypher-shell -u neo4j -f graph.cypher
+```
+
+The file contains the four cleaned sample records and uses `MERGE`, making
+repeated imports of this same sample idempotent. It is a sample graph script,
+not a general-purpose synchronization pipeline for changing customer/product
+assignments.
+
+The required query is:
 
 ```cypher
 MATCH (c:Customer)-[:RAISED]->(:Ticket)-[:ABOUT]->(p:Product)
 WITH c, count(DISTINCT p) AS product_count,
      collect(DISTINCT p.name) AS products
 WHERE product_count > 1
-RETURN c.name AS customer,
-       product_count AS distinct_product_count,
-       products
-ORDER BY customer
+RETURN c.name AS customer, product_count, products
+ORDER BY customer;
 ```
 
-## Quick start: Python only
+Expected result: **Asha Rao**, **2** products: **CloudSync** and **InvoicePro**.
+Product-list order may vary. `DISTINCT` ensures several tickets about one product
+do not incorrectly qualify a customer.
 
-Python **3.11+** is required. Parts A and B.1 use only the standard library.
-From the repository root:
-
-```shell
-python part_a.py
-python part_b_evaluation.py
-python generate_reports.py
-python -m unittest discover -s tests -v
-```
-
-The first two commands print results; the third reproduces `results/part_a.json`
-and `results/summary_evaluation.json`. Unit tests work without Neo4j; five
-integration tests are explicitly skipped unless enabled. Another input can be
-analyzed with `python part_a.py --input path/to/tickets.json`.
-
-## Run the real Neo4j graph
-
-Requires Docker with Compose and the driver in `requirements.txt`. Compose pins
-the Neo4j image digest and exposes Browser/Bolt only on localhost, ports
-**17474** and **17687**.
-
-### Windows PowerShell
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:NEO4J_PASSWORD = 'choose-a-local-password'
-docker compose -p duckcreek-assignment up -d --wait
-.\.venv\Scripts\python.exe part_b_graph.py
-.\.venv\Scripts\python.exe generate_reports.py --with-graph
-```
-
-### macOS / Linux
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-export NEO4J_PASSWORD='choose-a-local-password'
-docker compose -p duckcreek-assignment up -d --wait
-.venv/bin/python part_b_graph.py
-.venv/bin/python generate_reports.py --with-graph
-```
-
-Choose a local development password of at least eight characters. Use the same
-password for the container and driver. No real credentials are committed.
-Optional variables: `NEO4J_URI` defaults to `bolt://localhost:17687`;
-`NEO4J_DATABASE` defaults to `neo4j`.
-
-Open [Neo4j Browser](http://localhost:17474), connect to
-`bolt://localhost:17687`, log in as `neo4j`, and paste the required query.
-To display the graph:
+To visualize the graph in Neo4j Browser:
 
 ```cypher
 MATCH path = (:Customer)-[:RAISED]->(:Ticket)-[:ABOUT]->(:Product)
-RETURN path
+RETURN path;
 ```
 
-Identical imports are idempotent. Conflicting existing ticket records are
-rejected; use a dedicated, initially empty assignment database. Python does not
-delete existing graph data. Dates are stored as ISO text; Part A owns duration
-validation. When finished: `docker compose -p duckcreek-assignment stop`.
+## Verification
 
-## Run all tests, including Neo4j
+All **11 Python tests pass**. They cover sample results, missing fields, input
+immutability, conflicting duplicates, empty/open-only input, weighted averages,
+invalid dates, zero/negative durations, and timezone handling.
 
-Integration tests require a **fresh disposable database** and refuse a nonempty
-one. They add edge-case records. Stop the demo project first to free its ports.
-With the driver installed and `NEO4J_PASSWORD` set, use PowerShell:
-
-```powershell
-docker compose -p duckcreek-assignment stop
-docker compose -p duckcreek-assignment-tests up -d --wait
-$env:RUN_NEO4J_TESTS = '1'
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-Remove-Item Env:RUN_NEO4J_TESTS
-docker compose -p duckcreek-assignment-tests down --volumes
-```
-
-The last command removes only the disposable test project's containers/volumes.
-For another test run, create a fresh test project with the same commands.
-On macOS/Linux, use `export RUN_NEO4J_TESTS=1`, `.venv/bin/python`, and
-`unset RUN_NEO4J_TESTS` for the corresponding steps.
-
-Verified with Python 3.12 and Neo4j 5.26 Community: **20 tests passed**, including
-five live database tests. Tests cover sample results, missing fields, conflicting
-IDs, invalid/negative durations, timezone offsets, empty/open-only data,
-ticket-weighted averages, rubric scoring, idempotent graph imports, distinct
-products, missing customers, and atomic conflict rejection.
-
-## Cleaning and calculation decisions
-
-- Copy and normalize the known seven fields without modifying input. Trim text,
-  lowercase statuses, and convert blank/missing/null values to `None`. Preserve
-  case in IDs and product names.
-- Remove identical normalized records sharing an ID. Conflicting records fail:
-  no update timestamp establishes which version is current.
-- Missing ticket ID/product/status, unsupported statuses, and invalid field
-  types fail explicitly instead of silently changing statistics.
-- Flag missing customer, issue, or creation date. Flag missing resolution dates
-  for resolved tickets. Open tickets normally have no resolution date.
-- Retain T4 for counting because its product/status are known. Do not invent an
-  issue description.
-- Calculate `(resolved_at - created_at).total_seconds() / 3600` only for resolved
-  tickets. Zero hours is valid. Open tickets do not contribute zero durations.
-- Report missing/invalid dates, negative durations, and mixed aware/naive
-  timestamp pairs. Exclude those durations while retaining resolved counts;
-  `valid_resolution_count` makes the denominator explicit.
-- Return `null` for averages without valid durations. Use sample naive times as
-  provided without inventing a timezone; offset-aware pairs are supported.
-- Overall averages use individual ticket durations. Averaging product means
-  would incorrectly weight products equally when ticket volumes differ.
-
-Main processing is average **O(n)** time, plus **O(p log p)** to sort p product
-names for stable output, with **O(n)** space for records and durations.
-
-## Files
-
-| File | Purpose |
-| --- | --- |
-| `data/tickets.json` | Raw sample, including duplicate and missing issue |
-| `data/summary_reviews.json` | References, summaries, human credits, and reasons |
-| `part_a.py` | Cleaning and statistics |
-| `part_b_evaluation.py` | Rubric validation and score aggregation |
-| `part_b_graph.py` | Neo4j import and customer query |
-| `generate_reports.py` | Reproduce committed results |
-| `graph/` | Constraints, parameterized import, required DISTINCT query |
-| `docs/evaluation.md` | Full rubric and score justifications |
-| `docs/graph.md` | Graph model, diagram, assumptions, and official references |
-| `results/` | Generated Part A, evaluation, and live graph outputs |
-| `tests/` | Unit tests and opt-in Neo4j tests |
-| `compose.yaml` | Pinned local Neo4j service |
-
-The graph uses names to identify customers within this sample. Production
-systems should use stable customer IDs; see `docs/graph.md` for scope.
+`graph.cypher` was executed against Neo4j 5.26 Community. The sample creates
+**3 customers, 4 tickets, 2 products, and 8 relationships**; repeated imports
+preserve those counts. The required query returns Asha Rao. Adding another
+CloudSync ticket for Liam does not make him a multi-product customer.

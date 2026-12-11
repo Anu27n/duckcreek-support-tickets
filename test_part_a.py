@@ -6,7 +6,7 @@ import unittest
 from part_a import analyze_tickets, clean_tickets
 
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "tickets.json"
+DATA = Path(__file__).with_name("tickets.json")
 
 
 class TicketAnalysisTests(unittest.TestCase):

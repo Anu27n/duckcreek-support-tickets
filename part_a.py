@@ -139,7 +139,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--input", type=Path,
-        default=Path(__file__).parent / "data" / "tickets.json",
+        default=Path(__file__).with_name("tickets.json"),
     )
     args = parser.parse_args()
     try:

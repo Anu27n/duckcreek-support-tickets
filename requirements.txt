@@ -1,2 +1,0 @@
-# Parts A and B.1 use only the Python standard library.
-neo4j==5.28.1
