@@ -141,13 +141,19 @@ def main():
         "--input", type=Path,
         default=Path(__file__).with_name("tickets.json"),
     )
+    parser.add_argument("--output", type=Path, help="Save the JSON result to a file")
     args = parser.parse_args()
     try:
         tickets = json.loads(args.input.read_text(encoding="utf-8"))
         result = analyze_tickets(tickets)
+        output = json.dumps(result, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(output + "\n", encoding="utf-8")
+        else:
+            print(output)
     except (OSError, ValueError) as error:
         parser.exit(1, f"Error: {error}\n")
-    print(json.dumps(result, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":

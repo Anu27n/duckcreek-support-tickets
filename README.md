@@ -9,6 +9,11 @@ Assignment solution by **Anu27n**. Python 3.11+ for Part A; Neo4j 5.x for the gr
 | `test_part_a.py` | Tests for the sample and important edge cases |
 | `graph.cypher` | Graph constraints, sample import, and required query |
 | `README.md` | Assumptions, results, evaluation rubric, and instructions |
+| `results/` | Saved analysis, summary scores, Neo4j query result, and graph image |
+
+Saved outputs: [ticket analysis](results/ticket_analysis.json),
+[summary scores and reasons](results/summary_scores.json),
+[Neo4j query result](results/graph_query.json), and [graph image](results/graph.png).
 
 ## Part A: Cleaning and statistics
 
@@ -16,6 +21,7 @@ No Python packages need to be installed:
 
 ```shell
 python part_a.py
+python part_a.py --output results/ticket_analysis.json
 python -m unittest test_part_a -v
 ```
 
@@ -106,6 +112,12 @@ that exact word matching could penalize. No LLM/API call is required.
 ## Part B.2: Neo4j graph
 
 Model: `(Customer)-[:RAISED]->(Ticket)-[:ABOUT]->(Product)`.
+
+![Customer, ticket, and product graph](results/graph.png)
+
+The diagram is rendered from the sample's actual Neo4j nodes and relationships.
+The highlighted paths show Asha Rao's tickets about two distinct products.
+The database query output is saved in [`results/graph_query.json`](results/graph_query.json).
 Customer/product names and ticket IDs have uniqueness constraints. Names are
 assumed to identify customers within this sample; production data should use
 stable customer IDs. Dates remain ISO text; optional null properties are absent

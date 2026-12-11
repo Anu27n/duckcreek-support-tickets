@@ -1,0 +1,47 @@
+{
+  "method": "Manual semantic rubric; each of five criteria is worth one point.",
+  "reviews": [
+    {
+      "ticket_id": "T1",
+      "reference": "Customer locked out of CloudSync after resetting their password.",
+      "summary": "User cannot log in to CloudSync.",
+      "criteria": {
+        "product": 1,
+        "problem": 1,
+        "detail": 0,
+        "faithfulness": 1,
+        "clarity": 1
+      },
+      "score_out_of_5": 4,
+      "justification": "Faithful and clear, but incomplete: it omits the password-reset trigger, which is useful diagnostic context."
+    },
+    {
+      "ticket_id": "T2",
+      "reference": "CloudSync sync process hangs near completion.",
+      "summary": "Sync is stuck.",
+      "criteria": {
+        "product": 0,
+        "problem": 1,
+        "detail": 0,
+        "faithfulness": 1,
+        "clarity": 1
+      },
+      "score_out_of_5": 3,
+      "justification": "Correct about a stuck sync, but too generic to retain the product and near-completion context. Omissions reduce coverage, not faithfulness."
+    },
+    {
+      "ticket_id": "T3",
+      "reference": "InvoicePro-generated PDFs are missing invoice line items.",
+      "summary": "PDF export has a missing items bug in InvoicePro.",
+      "criteria": {
+        "product": 1,
+        "problem": 1,
+        "detail": 0.5,
+        "faithfulness": 1,
+        "clarity": 1
+      },
+      "score_out_of_5": 4.5,
+      "justification": "The closest paraphrase: it retains the product, PDF export, and missing content, but items is less precise than invoice line items."
+    }
+  ]
+}

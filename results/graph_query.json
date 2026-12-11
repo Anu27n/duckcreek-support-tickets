@@ -1,0 +1,22 @@
+{
+  "database": "Neo4j 5.26 Community",
+  "node_counts": {
+    "Customer": 3,
+    "Ticket": 4,
+    "Product": 2
+  },
+  "relationship_counts": {
+    "RAISED": 4,
+    "ABOUT": 4
+  },
+  "query_result": [
+    {
+      "customer": "Asha Rao",
+      "product_count": 2,
+      "products": [
+        "CloudSync",
+        "InvoicePro"
+      ]
+    }
+  ]
+}
